@@ -32,6 +32,9 @@ L'APK est signé. N'étant pas distribué via le Play Store, Android peut affich
 - **Lecture de mélodie** : un morceau de démonstration (« Au clair de la lune », chargé depuis un fichier **MusicXML**) se joue sur le clavier avec surlignage des touches au fil des notes.
 - **Test vocal** : enregistre 3 s au micro, détecte la hauteur (algorithme **YIN**) et affiche le verdict. La comparaison **ignore l'octave** (chanter le bon nom de note dans sa propre tessiture est compté juste — pratique pour les voix graves), avec l'octave réelle indiquée et des **conseils vocaux** (« Soulevez le palais » / « Abaissez le larynx »).
 - **Mode accordeur** : analyse en temps réel, note la plus proche, écart en cents (aiguille lissée) et **vu-mètre analogique vintage**. Détecte jusqu'aux cordes graves (~31 Hz, basse 5 cordes).
+- **Solfège pour choristes** : choix du pupitre (soprano/alto en clé de sol, ténor en clé de sol 8, basse en clé de fa).
+  - *Lecture* : nommer un maximum de notes en 60 s, avec 4 niveaux (dans la portée, puis 1 à 3 lignes supplémentaires) débloqués à 85 % de réussite. Les notes souvent ratées reviennent plus souvent, et le bilan les montre sur la portée.
+  - *Chant* : 10 notes lues dans sa tessiture, validées au micro quand on tient la note juste (±40 cents, octave ignorée).
 - **Thème clair/sombre** (suit le système, bascule manuelle) et **mise en page adaptative** portrait/paysage.
 
 ## Construire et lancer
@@ -59,7 +62,7 @@ Tout est dans le package `com.justelanote.app`. Pas de DI ni de ViewModel : l'é
 
 | Fichier | Rôle |
 | --- | --- |
-| `MainActivity.kt` | Activité unique, navigation entraînement ↔ accordeur, écran `PitchTrainerScreen`, thème, permission micro |
+| `MainActivity.kt` | Activité unique, navigation entraînement ↔ accordeur ↔ solfège, écran `PitchTrainerScreen`, thème, permission micro |
 | `PianoKeyboard.kt` | Clavier de piano scrollable (touches blanches/noires, surlignage des notes en cours) |
 | `NotePlayer.kt` | Lecture **polyphonique** : échantillons VSCO 2 si disponibles, sinon synthé MIDI (`MediaPlayer`), sinon sinus (`AudioTrack`) pour le diapason |
 | `SampledNotePlayer.kt` | Sampler : lit des échantillons **OGG/WAV** depuis `assets/samples/` et les **transpose** par rééchantillonnage à la hauteur cible (OGG décodé via `MediaCodec`, WAV décodé en interne) |
@@ -69,6 +72,9 @@ Tout est dans le package `com.justelanote.app`. Pas de DI ni de ViewModel : l'é
 | `PitchDetector.kt` | Détection de hauteur **YIN** (CMNDF + interpolation parabolique), médiane sur fenêtres glissantes |
 | `AudioRecorderHelper.kt` | Enregistrement micro ponctuel (test vocal de 3 s) |
 | `TunerEngine.kt` | Analyse micro **en continu** pour l'accordeur (fréquence + niveau d'entrée) |
+| `Staff.kt` | Portée dessinée au `Canvas` avec les glyphes SMuFL de **Bravura** (clés, rondes, lignes supplémentaires) ; degrés diatoniques, clés et pupitres |
+| `SolfegeProgress.kt` | Niveaux et statistiques par note (`SharedPreferences`), tirage pondéré par le taux d'erreur |
+| `SolfegeScreen.kt` | Module solfège : menu, jeu de lecture chronométré, jeu de chant validé par `TunerEngine`, bilan |
 | `TunerScreen.kt` | UI de l'accordeur : note, jauge de cents lissée, vu-mètre vintage dessiné au `Canvas` |
 
 Les notes sont en tempérament égal et coïncident avec les numéros MIDI : jouer un instrument revient donc à jouer la note MIDI correspondante, et la justesse de référence est exacte.
@@ -78,6 +84,7 @@ Les notes sont en tempérament égal et coïncident avec les numéros MIDI : jou
 Tests unitaires JVM (sans appareil) :
 
 - `NoteLibraryTest` — comparaison octave-agnostique et décalage d'octave.
+- `SolfegeTest` — placement des notes selon les clés, clé de ténor, niveaux, tirage pondéré.
 - `PitchDetectorTest` — détection de sinusoïdes synthétiques, des graves (Si0 ~31 Hz, Mi1) aux aigus.
 
 ## Pile technique
@@ -95,5 +102,8 @@ versions dérivées restent sous la même licence (copyleft).
 Les échantillons d'instruments (`app/src/main/assets/samples/`) proviennent de
 [VSCO 2 Community Edition](https://versilian-studios.com/vsco-community/) — Versilian Studios LLC,
 sous licence [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (domaine public).
+
+La police musicale [Bravura](https://github.com/steinbergmedia/bravura) (`app/src/main/res/font/bravura.otf`)
+est © Steinberg Media Technologies GmbH, sous licence [SIL Open Font License 1.1](app/src/main/assets/licenses/Bravura-OFL.txt).
 
 © 2026 Frédéric France

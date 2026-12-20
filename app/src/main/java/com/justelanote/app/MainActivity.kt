@@ -51,13 +51,22 @@ class MainActivity : ComponentActivity() {
             // null = suit le reglage systeme ; sinon choix manuel via la bascule.
             var darkOverride by remember { mutableStateOf<Boolean?>(null) }
             var showTuner by remember { mutableStateOf(false) }
+            var showSolfege by remember { mutableStateOf(false) }
             val isDark = darkOverride ?: isSystemInDarkTheme()
             val requestMic: (callback: (Boolean) -> Unit) -> Unit = { callback ->
                 onPermissionResult = callback
                 requestPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
             }
             JusteLaNoteTheme(darkTheme = isDark, dynamicColor = false) {
-                if (showTuner) {
+                if (showSolfege) {
+                    BackHandler { showSolfege = false }
+                    SolfegeScreen(
+                        notePlayer = notePlayer,
+                        hasPermission = { hasRecordPermission() },
+                        requestPermission = requestMic,
+                        onBack = { showSolfege = false }
+                    )
+                } else if (showTuner) {
                     BackHandler { showTuner = false }
                     TunerScreen(
                         hasPermission = { hasRecordPermission() },
@@ -72,7 +81,8 @@ class MainActivity : ComponentActivity() {
                         requestPermission = requestMic,
                         isDarkTheme = isDark,
                         onToggleTheme = { darkOverride = !isDark },
-                        onOpenTuner = { showTuner = true }
+                        onOpenTuner = { showTuner = true },
+                        onOpenSolfege = { showSolfege = true }
                     )
                 }
             }
@@ -97,7 +107,8 @@ fun PitchTrainerScreen(
     requestPermission: (callback: (Boolean) -> Unit) -> Unit,
     isDarkTheme: Boolean,
     onToggleTheme: () -> Unit,
-    onOpenTuner: () -> Unit
+    onOpenTuner: () -> Unit,
+    onOpenSolfege: () -> Unit
 ) {
     var selectedNote by remember { mutableStateOf(NoteLibrary.defaultNote) }
     var selectedInstrument by remember { mutableStateOf(Instruments.default) }
@@ -378,16 +389,23 @@ fun PitchTrainerScreen(
             )
         }
 
-        IconButton(
-            onClick = onOpenTuner,
+        Row(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(8.dp)
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_diapason),
-                contentDescription = "Accordeur"
-            )
+            IconButton(onClick = onOpenSolfege) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_solfege),
+                    contentDescription = "Solfege"
+                )
+            }
+            IconButton(onClick = onOpenTuner) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_diapason),
+                    contentDescription = "Accordeur"
+                )
+            }
         }
     }
     }
